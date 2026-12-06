@@ -1,5 +1,11 @@
 # GraphOps
 
+[![GraphOps CI](https://github.com/Piyush-tech-eng/graphhacks/actions/workflows/ci.yml/badge.svg)](https://github.com/Piyush-tech-eng/graphhacks/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Evidence-first graph-guided incident investigation and safe, human-approved simulation.**
+
+[Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Piyush-tech-eng/graphhacks/releases)
+
 GraphOps is a safe, graph-guided incident-investigation demo. It starts from a synthetic alert, follows a tenant-isolated service-dependency graph, records evidence-backed hypotheses, calculates a reverse-dependency blast radius, and pauses for explicit approval before running a **fixture-only simulation**.
 
 It implements the supplied GraphOps and GraphRoute v2 designs as a focused MVP:
@@ -11,6 +17,26 @@ It implements the supplied GraphOps and GraphRoute v2 designs as a focused MVP:
 - Observations are deterministic, typed, and fixture-backed. `no_data` never means healthy.
 - Hypotheses cite observation IDs from the current incident; validation rejects missing IDs, out-of-scope services, stale timestamps, and root-cause claims without a dependency counter-check.
 - Recovery is a medium-risk plan, not an execution command. Unknown graph impact blocks it; a known-safe plan still requires approval; simulation never contacts external infrastructure.
+
+## Why GraphOps?
+
+Agentic incident response needs more than plausible diagnoses: it needs inspectable tool choices, evidence-linked claims, scoped dependencies and explicit limits on actions. GraphOps is an experimental reference implementation for developers, SREs, researchers and students investigating those problems. The current system is deterministic and synthetic; it does not require an LLM, and LLM/MCP integrations are proposed future work.
+
+```mermaid
+flowchart LR
+    A["Synthetic alert"] --> B["GraphRoute + tenant graph"]
+    B --> C["Fixture observations"]
+    C --> D["Evidence validation"]
+    D --> E{"Safety and impact checks"}
+    E -->|"Incomplete / invalid"| F["Block"]
+    E -->|"Pass"| G["Human approval"]
+    G --> H["Fixture-only simulation"]
+    B --> I["Auditable trace"]
+    E --> I
+    H --> I
+```
+
+See the [detailed component architecture](docs/architecture.md) for routing, graph boundaries and the recovery state machine.
 
 ## Quick start
 
@@ -59,6 +85,10 @@ node tests/test_ui_state.js
 The dashboard presents one authoritative incident view from the API: changing the scenario clears the active evidence and plan; the graph-mode badge comes from `/health`; and the connected-data view is rendered from tenant-scoped nodes and `DEPENDS_ON` edges. The evidence timeline links tool choices, observations, hypothesis updates, recovery checks, approval, and simulated verification. The trace can be exported as JSON. Active incident state is still in memory and is not restored after a server restart.
 
 ## Deploying on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Piyush-tech-eng/graphhacks)
+
+The button opens Render's Blueprint setup. Review the free-plan configuration and approve it in your own account. It is not a link to an already-running hosted demo. Use synthetic fixtures only; the demo has no authenticated tenant access controls.
 
 The repository includes a `render.yaml` Blueprint for a Python web service. In the Render dashboard, create a Blueprint from this repository and deploy the `main` branch. The service installs the project, starts Uvicorn on Render's assigned port, and uses `/health` for its health check. The default Blueprint uses Render's free plan in Singapore; free services can spin down while idle. Incident objects are held in process memory, and the default SQLite trace file is on the instance's ephemeral filesystem, so this configuration is for a demo rather than durable multi-instance operation. See [Render's FastAPI deployment guide](https://render.com/docs/deploy-fastapi) and [Blueprint reference](https://render.com/docs/blueprint-spec).
 
@@ -143,6 +173,10 @@ These small, authored workloads intentionally test ranking under distractor grow
 This is an educational, synthetic-data MVP. Diagnostic outputs come from local fixtures. The simulator only creates an in-memory verification observation and has no shell, cloud, HTTP, credential, notification, or production-control capability. It does not claim production readiness, autonomous remediation, or benchmark gains outside the reported fixture suite.
 
 AI assistance disclosure: This project was developed with OpenAI Codex; its implementation and test results are documented in this repository.
+
+## Contributing and project status
+
+GraphOps is an early-stage project. Feedback, synthetic incident fixtures, routing counterexamples, documentation and tests are welcome. See [contribution guidelines](CONTRIBUTING.md) and the [six-month proposed roadmap](ROADMAP.md). For responsible disclosure, see the [security policy](SECURITY.md). The code and documentation are distributed under the [MIT license](LICENSE). No external adoption or production usage is claimed.
 
 ## Project layout
 
